@@ -80,13 +80,13 @@ def test_is_cross_border_true() -> None:
 def test_register_call_invalid_format_raises_value_error() -> None:
     switchboard = Switchboard()
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Incorrect format"):
         switchboard.register_call("1,Иван,+71234567890,2,Пётр")
 
 def test_register_call_invalid_phone_raises_value_error() -> None:
     switchboard = Switchboard()
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Incorrect phone number"):
         switchboard.register_call(
             "1,Иван Иванов,71234567890,2,Пётр Петров,+71234567891"
         )
@@ -94,7 +94,7 @@ def test_register_call_invalid_phone_raises_value_error() -> None:
 def test_register_call_invalid_id_raises_value_error() -> None:
     switchboard = Switchboard()
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="ID must be an integer"):
         switchboard.register_call(
             "id,Иван Иванов,+71234567890,2,Пётр Петров,+71234567891"
         )
@@ -123,7 +123,15 @@ def test_multiple_cross_border_calls() -> None:
 def test_register_call_self_call_raises_value_error() -> None:
     switchboard = Switchboard()
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Caller and receiver cannot be the same"):
         switchboard.register_call(
             "10,Иван Иванов,+71234567891,2,Пётр Петров,+71234567891"
+        )
+
+def test_register_call_invalid_fullname_raises_value_error() -> None:
+    switchboard = Switchboard()
+
+    with pytest.raises(ValueError, match="User fullname must contain first and last name"):
+        switchboard.register_call(
+            "1,Иван,+79990000000,2,Пётр Петров,+78880000000"
         )
