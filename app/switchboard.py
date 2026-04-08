@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-
+from app.utils import convert_id_to_int, is_correct_phone, is_full_name
+from app.users.local_user import LocalUser
+from app.users.foreign_user import ForeignUser
 from app.users import User
 
-
 LOCAL_PHONE_PREFIX = "+7"
-
 
 @dataclass(slots=True)
 class ActiveCall:
@@ -21,6 +21,7 @@ class ActiveCall:
 class Switchboard:
     def __init__(self) -> None:
         self._active_calls: list[ActiveCall] = []
+        self._cross_border_calls_count = 0
 
     def register_call(self, raw_call: str) -> ActiveCall:
         '''
@@ -29,10 +30,49 @@ class Switchboard:
 
         Например: "1001,Иван Петров,+71234567890,1085,Адам Яковлев,+71255556666"
         '''
-        pass  # Удалите `pass` и пишите ваш код
+        caller_id, caller_name, caller_phone, \
+            receiver_id, receiver_name, receiver_phone = self._extract_call_data(raw_call)
+
+        if(not is_full_name(caller_name) or not is_full_name(receiver_name)):
+            raise ValueError("User fullname must contain first and last name")
+
+        if caller_phone == receiver_phone:
+            raise ValueError("Caller and receiver cannot be the same")
+
+        caller_user = Switchboard.make_user(id = caller_id, full_name = caller_name, phone = caller_phone)
+        receiver_user = Switchboard.make_user(id = receiver_id, full_name = receiver_name, phone = receiver_phone)
+
+        call  = ActiveCall(caller_user, receiver_user)
+        self._active_calls.append(call)
+
+        if call.is_cross_border:
+            self._cross_border_calls_count += 1
+
+        return call
 
     def get_active_calls_count(self) -> int:
-        pass  # Удалите `pass` и пишите ваш код
+        return len(self._active_calls)
 
     def get_cross_border_calls_count(self) -> int:
-        pass  # Удалите `pass` и пишите ваш код
+        return self._cross_border_calls_count
+
+    def _extract_call_data(self,raw_call: str) -> tuple :
+        call_data = [item.strip() for item in raw_call.split(',')]
+        try:
+            caller_id, caller_name, caller_phone, \
+                receiver_id, receiver_name, receiver_phone = call_data
+        except:
+            raise ValueError("Incorrect format")
+        return caller_id, caller_name, caller_phone, receiver_id, receiver_name, receiver_phone
+
+    @staticmethod
+    def make_user(id: str, full_name: str, phone: str) -> User:
+        user_id = convert_id_to_int(id)
+
+        if not is_correct_phone(phone):
+            raise ValueError(f"Incorrect phone number {phone}")
+
+        if phone.startswith(LOCAL_PHONE_PREFIX):
+            return LocalUser(user_id, full_name, phone)
+        return ForeignUser(user_id, full_name, phone)
+
